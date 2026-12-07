@@ -8,6 +8,17 @@ Flow app version is tracked separately by the `+wispr{X.Y.Z}` suffix.
 
 ## [Unreleased]
 
+## [v1.0.5.9] - 2026-12-07 (shirubasoft fork)
+
+### Fixed
+
+- GNOME: the pill no longer crashes the desktop. Helper v0.1.7 moved the
+  pill's window above the dock and the top bar, and that left GNOME Shell
+  in a broken state: it crashed when the pill was moved later, ending the
+  whole session. Helper v0.1.8 keeps the pill with the other windows.
+  You can still drag it anywhere, but it now stays clear of the dock and
+  the top bar instead of going over them.
+
 ## [v1.0.5.8] - 2026-12-07 (shirubasoft fork)
 
 ### Fixed
