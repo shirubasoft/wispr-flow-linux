@@ -122,21 +122,28 @@ any window. On `grab-op-end` the drop spot is saved to
 monitor, and clamped on screen. A drop within 40px of the default spot
 clears it.
 
-The pill's actor is reparented into `global.top_window_group`, above Shell
-chrome such as the dock and the top bar. It goes back to `window_group`
-while the screen is locked or the overview is open.
+The pill's actor stays in `global.window_group`, and drops are clamped to
+the work area, so the pill can't go over the dock or the top bar. Helper
+v0.1.7 reparented the actor into `global.top_window_group` so it could. Each
+session that did so logged `g_hash_table_iter_next: assertion
+'ri->version == ri->hash_table->version' failed` as the pill mapped, and
+gnome-shell 50.1 later segfaulted in `move_frame()` on it, twice on
+2026-12-07. v0.1.8 never reparents a window actor. The nested shell never
+showed the assertion, so it can't prove the absence of this crash; the
+run fails if the assertion appears.
 
-Two rules came out of a gnome-shell 50.1 segfault in an early version:
+Rules that came out of the gnome-shell 50.1 segfaults:
 
 - Never move a window from inside a grab-op signal. `move_frame()` from
   `grab-op-end` crashed the shell, and with it the whole Wayland session.
   The extension saves the drop spot in the handler and re-pins from an
   idle. It also skips every pin while `global.display.is_grabbed()`.
+- Never reparent a window actor (`remove_child`/`add_child` on it).
 - Never try extension code in the live session. The helper repo's
   `tests/nested-shell/run.sh` runs a throwaway headless gnome-shell on a
   private D-Bus session, with keyfile settings and temporary dirs. It
   drags a stand-in pill with a virtual pointer: away, back near home,
-  past each edge, over the Ubuntu dock, with and without Super.
+  past each edge, toward the Ubuntu dock, with and without Super.
 
 Known limits: a plain drag that starts on a toolbar button can fire that
 button (Super+drag never does), and a plain drag can't lift the pill
