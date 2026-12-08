@@ -61,6 +61,12 @@ linux-meeting-loopback	main	P	1	the display-media handler's win32 loopback branc
 # renamed means a re-audit of how Wispr makes its overlays click-through
 # (the patch itself has no anchor).
 linux-wayland-ignore-mouse	main	F	1+	the status pill's click-through poll log	ignoreMouseEventsWhenNotInAlphaRegion
+# linux-speaker-observation-log: the MeetingSpeakerChange handler's
+# "no active session" drop, followed by the participant-names pref check the
+# marker goes after; and the session method the marker calls. Once each in
+# 1.6.1710.
+linux-speaker-observation-log	main	P	1	the MeetingSpeakerChange handler's drop + names-pref check	sensitive\("Dropping MeetingSpeakerChange[^"]*"\),[\w$]+\([\w$]+\.uuid\);const [\w$]+=[\w$]+\.payload;if\(![^;]*notetakerAutoDetectParticipantNamesEnabled\?\?1\)\)return
+linux-speaker-observation-log	main	F	1	the session's observation-log opener	initSpeakerObservationLog(e,t,n){if(null!==e.speakerObservationLog)return;
 # linux-meeting-system-raw: the hub's system-audio getDisplayMedia calls,
 # the meeting capture and the system-source probe, in 1.6.1710.
 linux-meeting-system-raw	renderer/hub	F	2	the hub's system-audio getDisplayMedia calls	getDisplayMedia({audio:!0,video:!1})

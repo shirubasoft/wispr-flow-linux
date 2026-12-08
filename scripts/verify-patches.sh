@@ -28,6 +28,8 @@
 #       on Linux with system loopback audio (Notetaker records the others)
 #     * linux-wayland-ignore-mouse.sh -> setIgnoreMouseEvents kept a no-op on
 #       native Wayland (the pill and overlays keep getting the pointer)
+#     * linux-speaker-observation-log.sh -> a MeetingSpeakerChange opens the
+#       Notetaker's speaker observation log on Linux (post-call names)
 #   renderer bundles:
 #     * linux-meeting-system-raw.sh -> the hub asks for the meeting's system
 #       audio without echo cancellation, noise suppression or gain control
@@ -79,6 +81,7 @@ MARKERS=(
   "status-picker-anchor: pickers offset by the status window on Wayland|F|WISPR_LINUX_PICKER_ANCHOR"
   "meeting-loopback: linux meeting system audio via loopback|F|WISPR_LINUX_MEETING_LOOPBACK"
   "wayland-ignore-mouse: setIgnoreMouseEvents a no-op on native wayland|F|WISPR_LINUX_WAYLAND_IGNORE_MOUSE"
+  "speaker-observation-log: meet speaker events open the observation log on linux|F|WISPR_LINUX_SPEAKER_OBSERVATION_LOG"
   "meeting-system-raw: hub captures system audio unprocessed on linux|F|WISPR_LINUX_MEETING_SYSTEM_RAW"
   "status-shape: linux status renderer publishes the pill's painted box|F|WISPR_LINUX_STATUS_SHAPE"
 )

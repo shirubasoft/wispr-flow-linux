@@ -3,20 +3,19 @@
 # Meeting speaker attribution — live speaker names in the Notetaker
 
 Hey! On Windows and Mac the Notetaker labels remote speech with the remote
-person's name while the call is still running. On Linux every remote speaker
-is "Them". This page covers how Windows and Mac do it, the full helper
-protocol, what Linux can actually read, and why the fork doesn't implement it
-yet.
+person's name while the call is still running. This page covers how Windows
+and Mac do it, the full helper protocol, what Linux can read, and what the fork
+ships for Linux.
 
 **Short version:** Windows reads the meeting app's accessibility tree (Google
 Meet in Chrome, Zoom, Teams, Slack huddles). On Linux the equivalent tree is
-AT-SPI, and on a stock desktop Chrome doesn't put web page content on it. With
-`--force-renderer-accessibility` Chrome does expose the page, with DOM
-`class` attributes, but it drops and flattens the kinds of `<div>` a speaking
-indicator is made of. Nothing could be checked against a real call. So there
-is no reliable source, and the fork ships no speaker poller. What it ships is
-a probe ([`scripts/maint/probe-meeting-a11y.py`](../../scripts/maint/probe-meeting-a11y.py))
-to collect the missing evidence during a real call.
+AT-SPI, and on a stock desktop Chrome doesn't put web page content on it. So
+since v1.0.5.10 the fork reads Google Meet another way: a small browser
+extension that ships inside helper v0.1.9 reads Meet's participant tiles and
+sends `MeetingSpeakerChange` through the helper. A one-line main patch opens
+Wispr's speaker observation log on Linux, so the names also land in the
+finished transcript. See [What the fork ships](#what-the-fork-ships-v10510).
+Zoom, Teams and Slack are still "Them".
 
 All references are to Wispr 1.6.1710's `.webpack/main/index.js`. Identifiers
 are minified, so search for the strings, not the letters.
@@ -264,10 +263,10 @@ every remote participant into it before playback. Per-stream levels can tell
 system-audio capture already does that. They can't tell remote people apart.
 No stream carries a name.
 
-## Verdict, and what it would take
+## The AT-SPI route (not taken)
 
-There's no reliable source on a stock Linux desktop, so the fork implements
-nothing. Making it work would take all of these:
+Reading Meet over AT-SPI would take all of these, which is why the fork went
+with an extension instead:
 
 1. **A readable source.** Chrome (or Slack) must be started with
    `--force-renderer-accessibility`, for example in a local `.desktop`
@@ -296,3 +295,78 @@ nothing. Making it work would take all of these:
    for exactly one speaking tile with a name, and `unknown` with
    `reason: "source_missing"` when the page isn't exposed. That way main
    falls back to "Them" exactly as today.
+
+## What the fork ships (v1.0.5.10)
+
+### Source: a Meet extension plus the helper
+
+The helper ([wispr-flow-linux-helper](https://github.com/shirubasoft/wispr-flow-linux-helper),
+`src/meet/`) embeds a Manifest V3 extension. At startup it writes:
+
+- the extension to `~/.local/share/wispr-flow-linux/meet-extension/`;
+- a native messaging host manifest, `com.shirubasoft.wispr_flow_linux.json`,
+  into `NativeMessagingHosts/` of every Chromium-family config dir that
+  exists (Chrome stable/beta/unstable, Chromium, Brave, Edge, Vivaldi). It's
+  allowed only for the extension's fixed ID, `mjonpfeddpakdegegejcmapnjfejapab`.
+
+The user loads the extension once (`chrome://extensions` → Developer mode →
+**Load unpacked** → that folder). Then, in a Meet tab:
+
+1. The content script reads every tile (`div.oZRSLe[data-participant-id]`)
+   twice a second. The name is the first non-empty `span.notranslate`. Your own
+   tile is the one with the `visual_effects` / `frame_person` icon.
+2. Who's talking comes from the tile's audio-level element `.IisKdb`. Its class
+   changes about once a second while that person makes sound and becomes
+   `gjg47c` about a second after they stop. Measured against the recorded
+   audio, it's right to within about half a second. Meet's active-speaker frame
+   `.kssMZb`, the one Wispr's Windows poller uses, lags about 2 seconds and
+   stays on the last speaker. It's only the fallback when no tile has a level
+   element.
+3. The service worker passes each snapshot to the native host. That's the
+   helper binary started by Chrome with the extension origin as `argv[1]`, and
+   it forwards the snapshot to the running helper over
+   `$XDG_RUNTIME_DIR/wispr-flow-linux-helper/meet.sock`.
+4. The running helper sends `MeetingSpeakerChange` on fd 3: `matched` with
+   `speakerName` for one remote speaker, `ambiguous` for several, `unknown`
+   for none. It always sends `discoveryTier: "anchored"`, `source: "meet_tab"`,
+   `participantNames`, `speakingNames` and `selfName`, and no other fields,
+   because main rejects payloads with unknown fields.
+
+Main's `MeetingSpeakerChange` handler has no platform gate, so it stamps those
+events onto system-audio tokens on Linux as it does on Windows. The speaker
+poller stays off: `I` still lacks `linux`, and the helper still ignores
+`StartSpeakerPolling`. The extension pushes events whenever a Meet tab is open.
+
+### Patch: open the observation log
+
+Post-call names come from `speakers.observations.ndjson`, which is uploaded
+after the call and used to build the speaker map. Main only opens it from the
+speaker poller's `onStarted`, which never runs on Linux.
+`scripts/patches/linux-speaker-observation-log.sh` adds a guarded call in the
+`MeetingSpeakerChange` handler, right after the auto-detect preference check:
+on Linux, with speaker attribution on and no log open yet, it calls
+`initSpeakerObservationLog(session, "google_meet", "chrome")`. Two tripwires
+watch the anchor and `initSpeakerObservationLog`'s early return.
+
+### What you see
+
+- **During the call:** the live transcript still shows "You" / "Them". The
+  names are recorded on each line (`live.ndjson`, `speaker.name`), but the live
+  view only shows names once a speaker map exists, which is the same on Windows.
+- **After the call:** the finished transcript names the remote speakers. In
+  the test call (two guests reading scripted lines), the speaker map came back
+  with "Bob Tester" from the Meet tiles (`dom`) and "Alice Tester" from the
+  language model. A recording made before the patch came back with no names.
+
+### Limits
+
+- Google Meet only. Zoom, Teams and Slack still show "Them".
+- Chromium-family browsers only. Firefox uses a different native messaging
+  setup and isn't covered.
+- Meet stops updating its tiles while the Chrome window is completely hidden
+  behind other windows. Wispr keeps the last name it had for each voice, but
+  new speakers in that time go unnamed. Keep the call visible somewhere,
+  even in a small window.
+- The class names are Meet's minified CSS and can change without notice. When
+  they do, events fall to `unknown`, and transcripts go back to "Them".
+
