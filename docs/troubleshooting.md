@@ -501,6 +501,34 @@ pw-cli set-param "$(wpctl inspect @DEFAULT_AUDIO_SINK@ | awk 'NR==1{print $2}' |
 To confirm the monitor carries sound, play something and record a few
 seconds from it: `pw-record -P '{ stream.capture.sink=true }' /tmp/mon.wav`.
 
+## Notetaker shows "Them" instead of names in Google Meet
+
+Speaker names in Meet come from a small Chrome extension that the helper
+installs (see
+[meeting speaker attribution](learnings/meeting-speaker-attribution.md#what-the-fork-ships-v10510)).
+Check, in order:
+
+1. **The extension is loaded.** Open `chrome://extensions`, turn on Developer
+   mode, click **Load unpacked** and pick
+   `~/.local/share/wispr-flow-linux/meet-extension`. It's called "Wispr Flow
+   Linux: Meet speaker names". Reload the Meet tab afterwards. The folder
+   appears the first time Wispr Flow starts with helper v0.1.9 or later.
+2. **The browser is set up.** The helper writes
+   `NativeMessagingHosts/com.shirubasoft.wispr_flow_linux.json` only into
+   browser config dirs that already exist when it starts. If you installed the
+   browser after Wispr Flow, restart Wispr Flow.
+3. **Events arrive.** During a call,
+   `grep 'meet: speaker events' ~/.cache/wispr-flow/launcher.log` should show
+   lines like `meet: speaker events flowing (state matched)`. If there are
+   none, open the extension's service worker console on `chrome://extensions`
+   and look for a native host error.
+4. **Wait for the call to finish.** During the call the live transcript shows
+   "You" / "Them", the same as on Windows. Names appear in the finished
+   transcript.
+
+Keep the Meet window visible somewhere: Meet stops updating who's talking
+while Chrome is completely hidden behind other windows.
+
 ## More
 
 Curious which setups are actually validated, and which are only wired through?

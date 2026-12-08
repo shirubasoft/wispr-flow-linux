@@ -47,6 +47,7 @@ declare -gA MARKER_SAMPLES=(
 	[pickeranchor]='(0,g.Bn)(A.RA.contextMenuWindow,d.qM.ShowAutoPolishPicker,/*WISPR_LINUX_PICKER_ANCHOR*/((p,b)=>b&&p?{...p}:p)(e,b))'
 	[meetingloopback]='r.session.defaultSession.setDisplayMediaRequestHandler((e,t)=>{if(/*WISPR_LINUX_MEETING_LOOPBACK*/"win32"===process.platform||"linux"===process.platform)return void t({audio:"loopback"});})'
 	[waylandignoremouse]='/*WISPR_LINUX_WAYLAND_IGNORE_MOUSE*/try{var __wisprIgnE=require("electron");}catch(__wisprIgnErr){}'
+	[speakerobslog]='/*WISPR_LINUX_SPEAKER_OBSERVATION_LOG*/try{const __wisprSpkW=he.activeMeetingSession;}catch(__wisprSpkErr){}'
 	[meetingsystemraw]='navigator.mediaDevices.getDisplayMedia({audio:/*WISPR_LINUX_MEETING_SYSTEM_RAW*/"linux"===window.electron.platform.os?{echoCancellation:!1,noiseSuppression:!1,autoGainControl:!1}:!0,video:!1})'
 	[statusshape]='/*WISPR_LINUX_STATUS_SHAPE*/(function(){document.title="Status|0,0,1,1"})();'
 )
@@ -225,6 +226,14 @@ write_fixture() {
 @test "verify: exits 1 when the wayland-ignore-mouse marker is missing" {
 	local fixture
 	fixture="$(write_fixture waylandignoremouse)"
+	run "$VERIFY_SH" "$fixture"
+	[[ "$status" -eq 1 ]]
+	[[ "$output" == *'MISSING'* ]]
+}
+
+@test "verify: exits 1 when the speaker-observation-log marker is missing" {
+	local fixture
+	fixture="$(write_fixture speakerobslog)"
 	run "$VERIFY_SH" "$fixture"
 	[[ "$status" -eq 1 ]]
 	[[ "$output" == *'MISSING'* ]]

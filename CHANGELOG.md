@@ -8,13 +8,23 @@ Flow app version is tracked separately by the `+wispr{X.Y.Z}` suffix.
 
 ## [Unreleased]
 
+## [v1.0.5.10] - 2026-12-08 (shirubasoft fork)
+
 ### Added
 
+- Notetaker names the other people in Google Meet calls. Helper v0.1.9 ships
+  a small Chrome extension that reads Meet's participant tiles to see who is
+  talking, and the helper sends that to Wispr like the Windows and Mac apps
+  do. A new patch, `linux-speaker-observation-log.sh`, lets Wispr keep those
+  observations on Linux, so the finished transcript names each speaker.
+  Load the extension once: `chrome://extensions` → Developer mode →
+  **Load unpacked** → `~/.local/share/wispr-flow-linux/meet-extension`, then
+  reload the Meet tab. Works in Chrome, Chromium, Brave, Edge and Vivaldi.
+  The live view still says "You" / "Them" during the call, the same as on
+  Windows. Zoom, Teams and Slack aren't covered.
 - `docs/learnings/meeting-speaker-attribution.md`: how Wispr names remote
-  speakers live on Windows and Mac, and what Linux can read. Short answer:
-  nothing on a stock desktop, because Chrome keeps web pages off the
-  accessibility bus unless it's started with `--force-renderer-accessibility`.
-  Remote speakers stay "Them" for now.
+  speakers on Windows and Mac, why AT-SPI can't read Meet on Linux, and how
+  the extension works instead.
 - `scripts/maint/probe-meeting-a11y.py`: a read-only probe to run during a
   real call. It shows whether the meeting's participant tiles and speaking
   marker are readable over AT-SPI, with names redacted by default.

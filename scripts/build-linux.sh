@@ -338,6 +338,12 @@ step3_patch_bundle() {
     auto "Running linux-wayland-ignore-mouse.sh on $target_bundle"
     bash "$SCRIPT_DIR/patches/linux-wayland-ignore-mouse.sh" "$target_bundle" \
       || die "linux-wayland-ignore-mouse.sh failed -- see its output above."
+    # Open the Notetaker's speaker observation log when the helper reports
+    # Google Meet speakers, so names reach the post-call speaker labels (the
+    # log otherwise opens only from the darwin/win32 speaker poller).
+    auto "Running linux-speaker-observation-log.sh on $target_bundle"
+    bash "$SCRIPT_DIR/patches/linux-speaker-observation-log.sh" "$target_bundle" \
+      || die "linux-speaker-observation-log.sh failed -- see its output above."
     # Disable the status-pill drag gesture on Linux: it can never complete
     # under native Wayland and strands an input-blocking dimming overlay.
     auto "Running linux-disable-pill-drag.sh on $target_bundle"

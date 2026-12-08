@@ -23,6 +23,8 @@
 #                                           answering with system loopback audio
 #   * linux-wayland-ignore-mouse.sh     -> setIgnoreMouseEvents a no-op on native
 #                                           Wayland (overlays keep the pointer)
+#   * linux-speaker-observation-log.sh  -> MeetingSpeakerChange opens the
+#                                           speaker observation log on Linux
 #   * linux-meeting-system-raw.sh       -> the hub's system-audio capture asks for
 #                                           no echo cancellation/NS/AGC on Linux
 #   * helper-resolver.sh                 -> prepends a Linux case to the helper-path
@@ -1665,5 +1667,66 @@ JS
 	run bash "$PATCH_DIR/linux-meeting-system-raw.sh" "$FIX"
 	[[ "$status" -ne 0 ]]
 	[[ "$output" == *'expected at least 1 `getDisplayMedia({audio:!0,video:!1})` site, found 0'* ]]
+	cmp -s "$FIX" "$FIX.before"
+}
+
+# =============================================================================
+# linux-speaker-observation-log.sh
+# =============================================================================
+
+# A stand-in for the MeetingSpeakerChange handler and the session manager it
+# talks to, with the 1.6.1710 shape the patch anchors on.
+speaker_log_fixture() {
+	cat > "$FIX" <<'JS'
+const he={activeMeetingSession:{session:null,getActiveAxSpeakerTracker(){return this.session?{recordSpeakerChange(){}}:null},initSpeakerObservationLog(e,t,n){e.speakerObservationLog={t,n};globalThis.__calls.push([t,n])}}};
+const v={RA:{prefs:{user:{}}}};function i(){return{sensitive(){}}}function qe(e){return e}
+globalThis.__calls=[];
+const handler=e=>{const t=e.MeetingSpeakerChange;if(!t)throw new Error("MeetingSpeakerChange is undefined");const n=he.activeMeetingSession.getActiveAxSpeakerTracker();if(!n)return i().sensitive("Dropping MeetingSpeakerChange — no active session"),qe(e.uuid);const r=t.payload;if(!(v.RA.prefs?.user?.notetakerAutoDetectParticipantNamesEnabled??1))return qe(e.uuid);n.recordSpeakerChange(r);return qe(e.uuid)};
+JS
+}
+
+@test "speaker-observation-log: opener lands after the names-pref check" {
+	speaker_log_fixture
+	run bash "$PATCH_DIR/linux-speaker-observation-log.sh" "$FIX"
+	[[ "$status" -eq 0 ]]
+	grep -qF 'notetakerAutoDetectParticipantNamesEnabled??1))return qe(e.uuid);/*WISPR_LINUX_SPEAKER_OBSERVATION_LOG*/try{const __wisprSpkW=he.activeMeetingSession,' "$FIX"
+	grep -qF '__wisprSpkW.initSpeakerObservationLog(__wisprSpkS,"google_meet","chrome")' "$FIX"
+	node_check "$FIX"
+}
+
+@test "speaker-observation-log: opens the log once per session, only when names are on" {
+	command -v node >/dev/null || skip "node not installed"
+	[[ "$(uname -s)" == Linux ]] || skip "the gate checks process.platform"
+	speaker_log_fixture
+	bash "$PATCH_DIR/linux-speaker-observation-log.sh" "$FIX"
+	cat >> "$FIX" <<'JS'
+const ev={MeetingSpeakerChange:{payload:{}},uuid:"u"};
+handler(ev);                                   // no session: nothing
+he.activeMeetingSession.session={speakerAttributionEnabled:!1,speakerObservationLog:null};
+handler(ev);                                   // attribution off: nothing
+he.activeMeetingSession.session={speakerAttributionEnabled:!0,speakerObservationLog:null};
+handler(ev);handler(ev);                       // opened once
+v.RA.prefs.user.notetakerAutoDetectParticipantNamesEnabled=!1;
+he.activeMeetingSession.session={speakerAttributionEnabled:!0,speakerObservationLog:null};
+handler(ev);                                   // names pref off: nothing
+console.log(JSON.stringify(globalThis.__calls));
+JS
+	run node "$FIX"
+	[[ "$status" -eq 0 ]]
+	[[ "$output" == '[["google_meet","chrome"]]' ]]
+}
+
+@test "speaker-observation-log: idempotent on second run" {
+	speaker_log_fixture
+	bash "$PATCH_DIR/linux-speaker-observation-log.sh" "$FIX"
+	assert_idempotent "$PATCH_DIR/linux-speaker-observation-log.sh" "$FIX"
+}
+
+@test "speaker-observation-log: fails, untouched, when the handler is absent" {
+	printf 'const handler=e=>{return e};\n' > "$FIX"
+	cp "$FIX" "$FIX.before"
+	run bash "$PATCH_DIR/linux-speaker-observation-log.sh" "$FIX"
+	[[ "$status" -ne 0 ]]
+	[[ "$output" == *'expected 1 MeetingSpeakerChange handler, found 0'* ]]
 	cmp -s "$FIX" "$FIX.before"
 }
