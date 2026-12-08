@@ -34,7 +34,7 @@ shift; T=$1; label=$2; shift 2
 export GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
 unset DISPLAY WAYLAND_DISPLAY
 # Wayland socket paths must fit in 108 bytes: run from a short symlink.
-mkdir -p -m 700 "$T/run"; ln -sfn "$T/run" "${TMPDIR:-/tmp}/$label"
+mkdir -m 700 "$T/run"; ln -sfn "$T/run" "${TMPDIR:-/tmp}/$label"
 export XDG_RUNTIME_DIR=${TMPDIR:-/tmp}/$label
 gnome-shell --headless --wayland --no-x11 --virtual-monitor 1600x1000 \
   --wayland-display sandbox > "$T/shell.log" 2>&1 &
