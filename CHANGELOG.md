@@ -8,6 +8,19 @@ Flow app version is tracked separately by the `+wispr{X.Y.Z}` suffix.
 
 ## [Unreleased]
 
+### Added
+
+- `docs/learnings/meeting-speaker-attribution.md`: how Wispr names remote
+  speakers live on Windows and Mac, and what Linux can read. Short answer:
+  nothing on a stock desktop, because Chrome keeps web pages off the
+  accessibility bus unless it's started with `--force-renderer-accessibility`.
+  Remote speakers stay "Them" for now.
+- `scripts/maint/probe-meeting-a11y.py`: a read-only probe to run during a
+  real call. It shows whether the meeting's participant tiles and speaking
+  marker are readable over AT-SPI, with names redacted by default.
+  `scripts/maint/chrome-a11y-sandbox.sh` runs it against a throwaway Chrome
+  in a headless GNOME Shell.
+
 ## [v1.0.5.9] - 2026-12-07 (shirubasoft fork)
 
 ### Fixed
