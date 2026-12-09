@@ -1,5 +1,20 @@
 # Wispr Flow for Linux (unofficial)
 
+> [!IMPORTANT]
+> **Archived: use the official Wispr Flow for Linux.** Wispr now publishes its own
+> Linux app (an AppImage with a signed installer), so this fork is no longer
+> maintained and gets no more releases. Install the official app with:
+>
+> ```bash
+> curl -fsSL https://dl.wisprflow.com/wispr-flow/linux/install.sh | bash
+> ```
+>
+> Moving from this fork: remove its package first (`sudo apt remove wispr-flow`,
+> `sudo pacman -R wispr-flow` or `sudo dnf remove wispr-flow`), then run the
+> installer. Settings and history in `~/.config/Wispr Flow` carry over. The fork's
+> GNOME extension (`wispr-flow-window-bridge@wispr.flow`) and the Meet speaker-names
+> Chrome extension are no longer needed; the official app ships its own.
+
 > **shirubasoft fork.** Releases here ship `.deb` (Ubuntu/Debian), a native
 > `.pkg.tar.zst` (Arch/CachyOS), `.rpm` and AppImage packages, and the
 > packages update themselves from this repo's GitHub Releases. Install with:
